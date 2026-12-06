@@ -30,6 +30,7 @@ ROUGE = (240, 80, 80)
 VERT = (100, 230, 120)
 JAUNE = (255, 220, 80)
 PALETTE = [(230, 70, 70), (230, 160, 60), (230, 220, 70), (80, 200, 100), (70, 150, 230)]
+COULEUR_BOMBE = (255, 110, 30)
 COULEURS_VIE = {4: (60, 120, 230), 3: (160, 60, 220), 2: (240, 150, 60), 1: (250, 240, 120)}
 
 # Bonus : lettre et couleur. Durée en frames pour les effets temporaires.
@@ -81,8 +82,32 @@ NIVEAUX = [
         "4X1    1X4",
         "XXXXXXXXXX",
     ],
+    [  # Niveau 6 : les bombes (B explose et détruit ses voisines)
+        "2222222222",
+        "2B3B3B3B2 ",
+        "XXXXXXXXXX",
+        "3B3B3B3B3B",
+        "1111111111",
+    ],
+    [  # Niveau 7 : le labyrinthe
+        "4444444444",
+        "4X      X4",
+        "2X2X2X2X2X",
+        "B3B3B3B3B3",
+        "XXXXXXXXXX",
+        "3B3B3B3B3B",
+    ],
+    [  # Niveau 8 : le final
+        "BBBBBBBBBB",
+        "4X4X4X4X4X",
+        "3B3B3B3B3B",
+        "XX33333XXX",
+        "2222222222",
+        "B1B1B1B1B1",
+    ],
 ]
-NOMS_NIVEAUX = ["Le mur", "La pyramide", "Le cadre", "Le damier", "Le fort"]
+NOMS_NIVEAUX = ["Le mur", "La pyramide", "Le cadre", "Le damier", "Le fort",
+                "Les bombes", "Le labyrinthe", "Le final"]
 
 # Fichiers : à côté du .exe (ou du script)
 DOSSIER = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
@@ -227,6 +252,8 @@ def charger_niveau():
             rect = pygame.Rect(40 + col * 74, 60 + ligne_idx * 28, 70, 22)
             if c == "X":
                 briques.append({"rect": rect, "vie": 0, "solide": True, "couleur": GRIS_BRIQUE})
+            elif c == "B":
+                briques.append({"rect": rect, "vie": 1, "solide": False, "couleur": COULEUR_BOMBE, "bombe": True})
             else:
                 vie = int(c)
                 couleur = COULEURS_VIE[vie] if vie > 1 else PALETTE[ligne_idx % len(PALETTE)]
@@ -320,6 +347,8 @@ def mettre_a_jour_effets():
 
 def toucher_brique(brique):
     global score
+    if brique not in briques:  # déjà détruite par une explosion
+        return
     if brique["solide"]:
         son_rebond.play()
         return
@@ -335,6 +364,11 @@ def toucher_brique(brique):
     centre = brique["rect"].center
     creer_particules(centre[0], centre[1], brique["couleur"])
     lacher_bonus(centre[0], centre[1])
+    if brique.get("bombe"):  # explosion : détruit les briques proches (réaction en chaîne possible)
+        zone = brique["rect"].inflate(160, 60)
+        for voisine in list(briques):
+            if voisine in briques and not voisine["solide"] and zone.colliderect(voisine["rect"]):
+                toucher_brique(voisine)
 
 
 def mettre_a_jour_balles():

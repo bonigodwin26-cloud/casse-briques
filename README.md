@@ -25,7 +25,8 @@ python casse_briques.py
 
 ## Fonctionnalités
 
-- 5 niveaux : mur, pyramide, cadre, damier, fort
+- 8 niveaux : mur, pyramide, cadre, damier, fort, bombes, labyrinthe, final
+- Briques bombes : explosent et détruisent leurs voisines
 - Briques à plusieurs coups et briques indestructibles
 - Bonus : raquette plus large, balle plus grosse, vie, multi-balles, ralentissement
 - Balle qui accélère à chaque rebond
