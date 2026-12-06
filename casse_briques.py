@@ -166,6 +166,25 @@ def creer_fond():
 fond_cache = creer_fond()
 
 
+def dessiner_fond():
+    """Fond animé : une bande jaune défile en diagonale au-dessus du fond fixe."""
+    ecran.blit(fond_cache, (0, 0))
+    decalage = (pygame.time.get_ticks() // 12) % LARGEUR
+    bande = pygame.Surface((LARGEUR, HAUTEUR), pygame.SRCALPHA)
+    for x in (decalage - LARGEUR, decalage):
+        pygame.draw.polygon(bande, (*JAUNE, 30), [(x, 380), (x + 260, 380), (x + 60, 520), (x - 200, 520)])
+    ecran.blit(bande, (0, 0))
+
+
+def dessiner_biseau(rect, couleur):
+    """Brique avec reflet clair en haut et ombre en bas."""
+    pygame.draw.rect(ecran, couleur, rect)
+    clair = tuple(min(255, c + 70) for c in couleur)
+    sombre = tuple(max(0, c - 70) for c in couleur)
+    pygame.draw.line(ecran, clair, rect.topleft, rect.topright, 3)
+    pygame.draw.line(ecran, sombre, rect.bottomleft, rect.bottomright, 3)
+
+
 def creer_son(frequence, duree, volume=0.2):
     """Bip (onde carrée qui s'atténue) généré sans fichier externe."""
     taux = 44100
@@ -529,9 +548,9 @@ def dessiner_menu(items, y_depart, espace):
 
 
 def dessiner_jeu():
-    ecran.blit(fond_cache, (0, 0))
+    dessiner_fond()
     for brique in briques:
-        pygame.draw.rect(ecran, brique["couleur"], brique["rect"])
+        dessiner_biseau(brique["rect"], brique["couleur"])
     pygame.draw.rect(ecran, BLANC, raquette)
     for b in balles:
         pygame.draw.circle(ecran, BLANC, (int(b.x), int(b.y)), b.rayon())
@@ -570,7 +589,9 @@ def dessiner_dernieres_parties(y, nombre):
 def dessiner_fin(titre, couleur, aide):
     dessiner_jeu()
     dessiner_voile()
-    texte_centre(titre, 110, police_titre, couleur)
+    cx = LARGEUR // 2  # bandeau incliné derrière le titre
+    pygame.draw.polygon(ecran, couleur, [(cx - 260, 62), (cx + 240, 62), (cx + 220, 150), (cx - 280, 150)])
+    texte_centre(titre, 110, police_titre, NOIR)
     texte_centre(f"Score : {score}", 190)
     meilleur = max((p["score"] for p in historique), default=0)
     texte_centre(f"Meilleur score : {meilleur}", 225, police_petite, GRIS)
@@ -579,7 +600,7 @@ def dessiner_fin(titre, couleur, aide):
 
 
 def dessiner_titre():
-    ecran.blit(fond_cache, (0, 0))
+    dessiner_fond()
     texte_centre("CASSE-BRIQUES", 120, police_titre, JAUNE)
     meilleur = max((p["score"] for p in historique), default=0)
     texte_centre(f"Meilleur score : {meilleur}", 180, police_petite, GRIS)
@@ -588,14 +609,14 @@ def dessiner_titre():
 
 
 def dessiner_niveaux():
-    ecran.blit(fond_cache, (0, 0))
+    dessiner_fond()
     texte_centre("Choisir le niveau", 120, police_titre, JAUNE)
     items = [f"Niveau {i}" for i in range(1, parametres["niveau_max"] + 1)] + ["Retour"]
     dessiner_menu(items, 220, 50)
 
 
 def dessiner_options():
-    ecran.blit(fond_cache, (0, 0))
+    dessiner_fond()
     texte_centre("Options", 120, police_titre, JAUNE)
     dessiner_menu([
         f"Musique : {parametres['musique']}   (gauche / droite)",
@@ -606,7 +627,7 @@ def dessiner_options():
 
 
 def dessiner_historique():
-    ecran.blit(fond_cache, (0, 0))
+    dessiner_fond()
     texte_centre("Historique", 80, police_titre, JAUNE)
     if not historique:
         texte_centre("Aucune partie jouée pour le moment", 250)
@@ -616,7 +637,7 @@ def dessiner_historique():
 
 
 def dessiner_pseudo():
-    ecran.blit(fond_cache, (0, 0))
+    dessiner_fond()
     texte_centre("Entrez votre pseudo", 180, police_titre, JAUNE)
     texte_centre(pseudo_saisie + "_", 280, police, BLANC)
     texte_centre(f"Niveau {niveau_choisi}", 330, police_petite, GRIS)
