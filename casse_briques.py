@@ -20,6 +20,7 @@ ATTENTE_DEPART = 150  # frames avant que la balle parte (carton de chapitre affi
 MAX_BALLES = 6
 PROBA_BONUS = 0.2
 PSEUDO_MAX = 12
+FONDU_FRAMES = 40  # durée du fondu noir entre deux niveaux
 
 NOIR = (0, 0, 0)
 BLANC = (255, 255, 255)
@@ -182,6 +183,8 @@ particules = []
 effets = {}
 attente = 0
 secousse = 0
+fondu = 0
+feux = 0
 pseudo_saisie = parametres["pseudo"]
 bloque_axe = {0: False, 1: False}
 raquette = pygame.Rect(LARGEUR // 2 - 60, HAUTEUR - 40, 120, 14)
@@ -643,7 +646,7 @@ def quitter():
 
 
 def traiter(action):
-    global etat, choix, niveau, niveau_choisi, muet, pseudo_saisie
+    global etat, choix, niveau_choisi, muet, pseudo_saisie, fondu
     if action == "mute" and etat != "pseudo":
         muet = not muet
         appliquer_volumes()
@@ -711,9 +714,8 @@ def traiter(action):
             aller("titre")
     elif etat == "niveau_fini":
         if action == "valider":
-            niveau += 1
-            charger_niveau()
-            etat = "jeu"
+            etat = "fondu"
+            fondu = 0
         elif action == "retour":
             aller("titre")
 
@@ -758,7 +760,24 @@ while True:
     elif etat == "perdu":
         dessiner_fin("PERDU", ROUGE, "Entrée / X : rejouer     Échap : menu")
     elif etat == "gagne":
+        feux += 1  # feu d'artifice pendant l'écran de victoire
+        if feux % 12 == 0:
+            creer_particules(random.randint(100, 700), random.randint(80, 300), random.choice(PALETTE))
+        mettre_a_jour_particules()
         dessiner_fin("GAGNÉ !", VERT, "Entrée / X : rejouer     Échap : menu")
+    elif etat == "fondu":
+        fondu += 1
+        if fondu == FONDU_FRAMES // 2:
+            niveau += 1
+            charger_niveau()
+        if fondu >= FONDU_FRAMES:
+            etat = "jeu"
+        dessiner_jeu()
+        ecart = abs(fondu - FONDU_FRAMES / 2) / (FONDU_FRAMES / 2)  # 1 aux bords, 0 au milieu
+        voile = pygame.Surface((LARGEUR, HAUTEUR))
+        voile.fill(NOIR)
+        voile.set_alpha(int(255 * (1 - ecart)))
+        ecran.blit(voile, (0, 0))
     elif etat == "niveau_fini":
         dessiner_jeu()
         dessiner_voile()
