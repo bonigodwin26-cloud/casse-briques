@@ -16,7 +16,7 @@ VITESSE_BASE = 5
 VITESSE_MAX = 11
 ZONE_MORTE = 0.2
 VIES_MAX = 5
-ATTENTE_DEPART = 60  # frames avant que la balle parte
+ATTENTE_DEPART = 150  # frames avant que la balle parte (carton de chapitre affiché au début)
 MAX_BALLES = 6
 PROBA_BONUS = 0.2
 PSEUDO_MAX = 12
@@ -29,7 +29,7 @@ ROUGE = (240, 80, 80)
 VERT = (100, 230, 120)
 JAUNE = (255, 220, 80)
 PALETTE = [(230, 70, 70), (230, 160, 60), (230, 220, 70), (80, 200, 100), (70, 150, 230)]
-COULEURS_VIE = {3: (160, 60, 220), 2: (240, 150, 60), 1: (250, 240, 120)}
+COULEURS_VIE = {4: (60, 120, 230), 3: (160, 60, 220), 2: (240, 150, 60), 1: (250, 240, 120)}
 
 # Bonus : lettre et couleur. Durée en frames pour les effets temporaires.
 BONUS = {
@@ -66,7 +66,22 @@ NIVEAUX = [
         "3X1    1X3",
         "3XXXXXXXX3",
     ],
+    [  # Niveau 4 : le damier
+        "1X1X1X1X1X",
+        "X2X2X2X2X2",
+        "1X1X1X1X1X",
+        "X3X3X3X3X3",
+        "1X1X1X1X1X",
+    ],
+    [  # Niveau 5 : le fort
+        "4444444444",
+        "4X33333X34",
+        "4X2    2X4",
+        "4X1    1X4",
+        "XXXXXXXXXX",
+    ],
 ]
+NOMS_NIVEAUX = ["Le mur", "La pyramide", "Le cadre", "Le damier", "Le fort"]
 
 # Fichiers : à côté du .exe (ou du script)
 DOSSIER = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
@@ -463,6 +478,8 @@ def dessiner_jeu():
         texte_centre(lettre, int(b["y"]), police_petite, NOIR)
     for p in particules:
         pygame.draw.rect(ecran, p[5], (int(p[0]), int(p[1]), 4, 4))
+    if attente > ATTENTE_DEPART // 2 and etat == "jeu":  # carton de chapitre au départ
+        texte_centre(f"Chapitre {niveau} : {NOMS_NIVEAUX[niveau - 1]}", 300, police, JAUNE)
     ecran.blit(police.render(f"Score : {score}", True, BLANC), (10, 10))
     texte_centre(f"Niveau {niveau}", 22, police_petite, GRIS)
     vies_texte = police.render(f"Vies : {vies}", True, BLANC)
@@ -745,7 +762,7 @@ while True:
     elif etat == "niveau_fini":
         dessiner_jeu()
         dessiner_voile()
-        texte_centre(f"NIVEAU {niveau} TERMINÉ", 220, police_titre, VERT)
+        texte_centre(f"{NOMS_NIVEAUX[niveau - 1].upper()} TERMINÉ", 220, police_titre, VERT)
         texte_centre(f"Score : {score}", 300)
         texte_centre("Entrée / X : niveau suivant     Échap : menu", HAUTEUR - 40, police_petite, BLANC)
 
