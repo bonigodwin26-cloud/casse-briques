@@ -28,7 +28,8 @@ GRIS = (170, 170, 170)
 GRIS_BRIQUE = (120, 120, 120)
 ROUGE = (240, 80, 80)
 VERT = (100, 230, 120)
-JAUNE = (255, 220, 80)
+JAUNE = (255, 196, 30)
+CREME = (238, 232, 214)
 PALETTE = [(230, 70, 70), (230, 160, 60), (230, 220, 70), (80, 200, 100), (70, 150, 230)]
 COULEUR_BOMBE = (255, 110, 30)
 COULEURS_VIE = {4: (60, 120, 230), 3: (160, 60, 220), 2: (240, 150, 60), 1: (250, 240, 120)}
@@ -141,10 +142,28 @@ pygame.init()
 ecran = pygame.display.set_mode((LARGEUR, HAUTEUR))
 pygame.display.set_caption("Casse-briques")
 horloge = pygame.time.Clock()
-police = pygame.font.SysFont(None, 36)
-police_petite = pygame.font.SysFont(None, 26)
-police_titre = pygame.font.SysFont(None, 90)
+police = pygame.font.SysFont("arial", 30, bold=True)
+police_petite = pygame.font.SysFont("arial", 22, bold=True)
+police_titre = pygame.font.SysFont("impact", 78)
 manette = pygame.joystick.Joystick(0) if pygame.joystick.get_count() > 0 else None
+
+
+def creer_fond():
+    """Fond style Rockstar : dégradé sombre, bande jaune en diagonale, lignes de balayage."""
+    surf = pygame.Surface((LARGEUR, HAUTEUR))
+    haut, bas = (10, 10, 14), (40, 30, 14)
+    for y in range(HAUTEUR):
+        t = y / HAUTEUR
+        pygame.draw.line(surf, tuple(int(haut[i] + (bas[i] - haut[i]) * t) for i in range(3)), (0, y), (LARGEUR, y))
+    bande = pygame.Surface((LARGEUR, HAUTEUR), pygame.SRCALPHA)
+    pygame.draw.polygon(bande, (*JAUNE, 45), [(0, 430), (LARGEUR, 300), (LARGEUR, 350), (0, 480)])
+    surf.blit(bande, (0, 0))
+    for y in range(0, HAUTEUR, 4):
+        pygame.draw.line(surf, (0, 0, 0), (0, y), (LARGEUR, y))
+    return surf
+
+
+fond_cache = creer_fond()
 
 
 def creer_son(frequence, duree, volume=0.2):
@@ -490,19 +509,27 @@ def mettre_a_jour_jeu():
 
 # --- Affichage ---
 def texte_centre(texte, y, font=police, couleur=BLANC):
+    if font is police_titre:  # titres : majuscules et ombre portée
+        texte = texte.upper()
+        ombre = font.render(texte, True, NOIR)
+        ecran.blit(ombre, ombre.get_rect(center=(LARGEUR // 2 + 4, y + 4)))
     surface = font.render(texte, True, couleur)
     ecran.blit(surface, surface.get_rect(center=(LARGEUR // 2, y)))
 
 
 def dessiner_menu(items, y_depart, espace):
     for i, texte in enumerate(items):
-        couleur = JAUNE if i == choix else BLANC
-        prefixe = "> " if i == choix else ""
-        texte_centre(prefixe + texte, y_depart + i * espace, police, couleur)
+        y = y_depart + i * espace
+        if i == choix:  # barre jaune inclinée derrière l'option choisie
+            cx = LARGEUR // 2
+            pygame.draw.polygon(ecran, JAUNE, [(cx - 185, y - 20), (cx + 175, y - 20), (cx + 165, y + 20), (cx - 195, y + 20)])
+            texte_centre(texte.upper(), y, police, NOIR)
+        else:
+            texte_centre(texte.upper(), y, police, CREME)
 
 
 def dessiner_jeu():
-    ecran.fill(NOIR)
+    ecran.blit(fond_cache, (0, 0))
     for brique in briques:
         pygame.draw.rect(ecran, brique["couleur"], brique["rect"])
     pygame.draw.rect(ecran, BLANC, raquette)
@@ -552,7 +579,7 @@ def dessiner_fin(titre, couleur, aide):
 
 
 def dessiner_titre():
-    ecran.fill(NOIR)
+    ecran.blit(fond_cache, (0, 0))
     texte_centre("CASSE-BRIQUES", 120, police_titre, JAUNE)
     meilleur = max((p["score"] for p in historique), default=0)
     texte_centre(f"Meilleur score : {meilleur}", 180, police_petite, GRIS)
@@ -561,14 +588,14 @@ def dessiner_titre():
 
 
 def dessiner_niveaux():
-    ecran.fill(NOIR)
+    ecran.blit(fond_cache, (0, 0))
     texte_centre("Choisir le niveau", 120, police_titre, JAUNE)
     items = [f"Niveau {i}" for i in range(1, parametres["niveau_max"] + 1)] + ["Retour"]
     dessiner_menu(items, 220, 50)
 
 
 def dessiner_options():
-    ecran.fill(NOIR)
+    ecran.blit(fond_cache, (0, 0))
     texte_centre("Options", 120, police_titre, JAUNE)
     dessiner_menu([
         f"Musique : {parametres['musique']}   (gauche / droite)",
@@ -579,7 +606,7 @@ def dessiner_options():
 
 
 def dessiner_historique():
-    ecran.fill(NOIR)
+    ecran.blit(fond_cache, (0, 0))
     texte_centre("Historique", 80, police_titre, JAUNE)
     if not historique:
         texte_centre("Aucune partie jouée pour le moment", 250)
@@ -589,7 +616,7 @@ def dessiner_historique():
 
 
 def dessiner_pseudo():
-    ecran.fill(NOIR)
+    ecran.blit(fond_cache, (0, 0))
     texte_centre("Entrez votre pseudo", 180, police_titre, JAUNE)
     texte_centre(pseudo_saisie + "_", 280, police, BLANC)
     texte_centre(f"Niveau {niveau_choisi}", 330, police_petite, GRIS)
